@@ -410,10 +410,18 @@ transform_complex_care_pathclient <- function(
   # Load raw pathclient extract, which is duplicated by Pathway Event form rows
   df <- complex_care$complex_care_pathclient |>
     dplyr::mutate(
-      imported = grepl(
-        "^import",
-        pec_userid,
-        ignore.case = TRUE
+      imported = (
+        grepl(
+          "^import",
+          pec_userid,
+          ignore.case = TRUE
+        ) | (
+          enroll_path_join_source == 'Enrollment/Pathway Start Date Join' &
+            pwy_event == 'Complex Care Roster' &
+            is.na(
+              pwy_forms_docserno
+            )
+        )
       )
     )
 
@@ -1905,16 +1913,235 @@ transform_complex_care_referral_flow <- function(
   ### 26. Create episode map for joining legacy housing to enrollments ----
   ### ===
   
-  episode_map <- complex_care$pathclient |>
-    dplyr::select(
-      client_number,
-      tiedenrollment,
-      enrollment_starting_date,
-      enrollment_ending_date,
-      imported,
-      eto_case_num
-    ) |>
-    dplyr::distinct()
+  # episode_map <- complex_care$pathclient |>
+  #   dplyr::select(
+  #     client_number,
+  #     tiedenrollment,
+  #     enrollment_starting_date,
+  #     enrollment_ending_date,
+  #     imported,
+  #     eto_case_num
+  #   ) |>
+  #   dplyr::distinct()
+  
+  # legacy_episode_test <- ext_pfp_housing_legacy |>
+  #   dplyr::distinct(
+  #     client_number,
+  #     added_cohort_date
+  #   ) |>
+  #   dplyr::left_join(
+  #     episode_map,
+  #     by = dplyr::join_by(
+  #       client_number,
+  #       added_cohort_date == enrollment_starting_date
+  #     ),
+  #     relationship = "many-to-one",
+  #     keep = TRUE
+  #   )
+  
+  # fail <- legacy_episode_test |>
+  #   dplyr::filter(
+  #     is.na(
+  #       enrollment_starting_date
+  #     )
+  #   )
+  
+  # imported_miss_enroll <- complex_care_etl$complex_care_full_data |> 
+  #   dplyr::filter(
+  #     imported == TRUE &
+  #       !is.na(
+  #         roster_added_cohort_date
+  #       ) &
+  #       is.na(
+  #         benchmarks_enrollment_date
+  #         )
+  #   )
+  # 
+  # imported_episode_review <- imported_miss_enroll |>
+  #   dplyr::distinct(
+  #     client_number,
+  #     eto_case_num,
+  #     mrn_mercy,
+  #     client_first,
+  #     client_last,
+  #     tiedenrollment,
+  #     enrollment_starting_date,
+  #     roster_added_cohort_date,
+  #     benchmarks_enrollment_date,
+  #     benchmarks_complete_admission_service_date
+  #   )
+  # 
+  # episode_counts <- imported_episode_review |>
+  #   dplyr::count(
+  #     mrn_mercy,
+  #     name = "episode_count"
+  #   )
+  # 
+  # single_episode_review <- imported_episode_review |>
+  #   dplyr::left_join(
+  #     episode_counts,
+  #     by = "mrn_mercy"
+  #   ) |>
+  #   dplyr::filter(
+  #     episode_count == 1L
+  #   )
+  # 
+  # repeat_episode_review <- imported_episode_review |>
+  #   dplyr::left_join(
+  #     episode_counts,
+  #     by = "mrn_mercy"
+  #   ) |>
+  #   dplyr::filter(
+  #     episode_count > 1L
+  #   )
+  # 
+  # eto_roster_review <- 
+  #   complex_care_etl$transform$referral_flow$ext_eto_complex_care_roster |>
+  #   dplyr::select(
+  #     eto_case_num,
+  #     mrn_mercy,
+  #     roster_added_cohort_date = date_taken_complex_care_roster
+  #   ) |>
+  #   dplyr::distinct()
+  # 
+  # pfp_metrics_review <-
+  #   complex_care_etl$transform$referral_flow$ext_pfp_metrics_legacy |>
+  #   dplyr::select(
+  #     mrn_mercy,
+  #     benchmarks_enrollment_date = enrollment_date,
+  #     benchmarks_complete_admission_service_date =
+  #       admission_date
+  #   ) |>
+  #   dplyr::distinct()
+  # 
+  # legacy_date_reconciliation <- imported_episode_review |>
+  #   dplyr::left_join(
+  #     eto_roster_review,
+  #     by = c(
+  #       eto_case_num,
+  #       mrn_mercy,
+  #       enrollment_starting_date ==
+  #         roster_added_cohort_date
+  #       ),
+  #     relationship = "many-to-many",
+  #     suffix = c(
+  #       "_full",
+  #       "_source"
+  #     )
+  #   ) |>
+  #   dplyr::left_join(
+  #     pfp_metrics_review,
+  #     by = "mrn_mercy",
+  #     relationship = "many-to-many"
+  #   ) |>
+  #   dplyr::mutate(
+  #     roster_date_survived  =
+  #       !is.na(
+  #         roster_added_cohort_date.y
+  #       ) &
+  #       roster_added_cohort_date.x ==
+  #       roster_added_cohort_date.y,
+  #     
+  #     enrollment_date_survived =
+  #       !is.na(
+  #         benchmarks_enrollment_date.y
+  #       ) &
+  #       benchmarks_enrollment_date.x ==
+  #       benchmarks_enrollment_date.y,
+  #     
+  #     admission_date_survived = (
+  #       !is.na(
+  #         benchmarks_complete_admission_service_date.y
+  #       ) &
+  #         benchmarks_complete_admission_service_date.x ==
+  #         benchmarks_complete_admission_service_date.y
+  #     )
+  #   ) |>
+  #   dplyr::arrange(
+  #     client_number,
+  #     roster_added_cohort_date.y,
+  #     benchmarks_enrollment_date.y,
+  #     benchmarks_complete_admission_service_date.y
+  #   )
+  # 
+  # legacy_date_reconciliation <- legacy_date_reconciliation |>
+  #   dplyr::mutate(
+  #     roster_status = dplyr::case_when(
+  #       is.na(
+  #         roster_added_cohort_date.y
+  #       ) ~ "Missing from ETO roster source",
+  #       
+  #       is.na(
+  #         roster_added_cohort_date.x
+  #       ) ~ "Present in ETO but missing from full data",
+  #       
+  #       roster_added_cohort_date.x ==
+  #         roster_added_cohort_date.y ~
+  #         "Successfully joined",
+  #       
+  #       .default = "Different dates"
+  #     ),
+  #     
+  #     enrollment_status = dplyr::case_when(
+  #       is.na(
+  #         benchmarks_enrollment_date.y
+  #       ) ~ "Missing from PFP metrics source",
+  #       
+  #       is.na(
+  #         benchmarks_enrollment_date.x
+  #       ) ~ "Present in PFP metrics but missing from full data",
+  #       
+  #       benchmarks_enrollment_date.x ==
+  #         benchmarks_enrollment_date.y ~
+  #         "Successfully joined",
+  #       
+  #       .default = "Different dates"
+  #     ),
+  #     
+  #     admission_status = dplyr::case_when(
+  #       is.na(
+  #         benchmarks_complete_admission_service_date.y
+  #       ) ~ "Missing from PFP metrics source",
+  #       
+  #       is.na(
+  #         benchmarks_complete_admission_service_date.x
+  #       ) ~ "Present in PFP metrics but missing from full data",
+  #       
+  #       benchmarks_complete_admission_service_date.x ==
+  #         benchmarks_complete_admission_service_date.y ~
+  #         "Successfully joined",
+  #       
+  #       .default = "Different dates"
+  #     )
+  #   )
+  # 
+  # legacy_date_reconciliation |>
+  #   dplyr::count(
+  #     roster_status
+  #   )
+  # 
+  # legacy_date_reconciliation |>
+  #   dplyr::count(
+  #     enrollment_status
+  #   )
+  # 
+  # legacy_date_reconciliation |>
+  #   dplyr::count(
+  #     admission_status
+  #   )
+  # 
+  # roster_episode_date_conflicts <- legacy_date_reconciliation |>
+  #   dplyr::filter(
+  #     roster_status == "Different dates"
+  #   )
+  # 
+  # pfp_dates_lost_in_etl <- legacy_date_reconciliation |>
+  #   dplyr::filter(
+  #     enrollment_status ==
+  #       "Present in PFP metrics but missing from full data" |
+  #       admission_status ==
+  #       "Present in PFP metrics but missing from full data"
+  #   )
   
   ### ===
   ### 27. Store the final joined referral flow table and return it. ----
