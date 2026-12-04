@@ -312,6 +312,8 @@ transform_yere_pathclient <- function(
     "age_at_enrollment",
     "agency_code",
     "agency_description",
+    "reconnection_agency_code",
+    "reconnection_agency_description",
     "enroll_path_join_source",
     "pwy_start_date",
     "pwy_end_date",
