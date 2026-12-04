@@ -454,6 +454,7 @@ transform_complex_care_pathclient <- function(
     "dismissal_reason_description",
     "age_at_enrollment",
     "agency_description",
+    "reconnection_agency_description",
     "pwy_start_date",
     "pwy_end_date",
     "program_worker_employee_number",
