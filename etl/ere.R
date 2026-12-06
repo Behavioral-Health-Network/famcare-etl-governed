@@ -469,18 +469,6 @@ transform_ere_referral_flow <- function(
         )
       )
   }
-  
-  # Clean each active SCD summation tables
-  client_needs <- clean_form(
-    ere$ere_client_needs,
-    "client_needs_"
-  ) |>
-    dplyr::rename(
-      parent_docserno = client_needs_parent_docserno
-    ) |>
-    dplyr::select(
-      -client_number
-    )
 
   # Drop docserno from parent event forms to avoid suffix collisions (.x/.y) due
   # to duplication when joining with pathclient. Pathclient is the authoritative
@@ -565,6 +553,16 @@ transform_ere_referral_flow <- function(
       )
     )
   
+  client_needs <- clean_form(
+    ere$ere_client_needs,
+    "client_needs_"
+  ) |>
+    dplyr::select(
+      -tidyselect::ends_with(
+        "docserno"
+      )
+    )
+  
   # Start with pivoted pathclient
   pc <- ere$pathclient
   
@@ -595,108 +593,68 @@ transform_ere_referral_flow <- function(
       )
     )
   
-  # Helper: collapse SCD table to one row per enrollment
-  collapse_scd <- function(
-    scd_tbl
-  ) {
-    parent_map |>
-      dplyr::left_join(
-        scd_tbl,
-        by = "parent_docserno"
-      ) |>
-      dplyr::arrange(
-        client_number,
-        tiedenrollment
-      ) |>
-      dplyr::group_by(
-        client_number,
-        tiedenrollment
-      ) |>
-      dplyr::summarise(
-        dplyr::across(
-          .cols = -c(
-            parent_docserno,
-            event
-          ),
-          .fns  = ~ first(
-            na.omit(
-              .x
-            )
-          )
-        ),
-        .groups = "drop"
-      )
-  }
-  
-  # Diagnostic: client_needs_one shows which client needs SCD row was selected for
-  # each enrollment. Useful for debugging missing or stale SCD values.
-  client_needs_one  <- collapse_scd(
-    client_needs
-  )
-  
   # Start join sequence with joined "authoritative" pathclient
   joined <- pc |>
-    dplyr::left_join(
-      client_needs_one,
-      by = c(
-        "client_number",
-        "tiedenrollment"
-      )
-    ) |>
-    
     # Join event forms by enrollment
     dplyr::left_join(
       ref,
-      by = join_by(
+      by = dplyr::join_by(
         "client_number",
         "tiedenrollment"
       )
     ) |>
     dplyr::left_join(
       ihna,
-      by = join_by(
+      by = dplyr::join_by(
         "client_number",
         "tiedenrollment"
       )
     ) |>
     dplyr::left_join(
       hosp_visit,
-      by = join_by(
+      by = dplyr::join_by(
         "client_number",
         "tiedenrollment"
       )
     ) |>
     dplyr::left_join(
       threem,
-      by = join_by(
+      by = dplyr::join_by(
         "client_number",
         "tiedenrollment"
       )
     ) |>
     dplyr::left_join(
       sixm,
-      by = join_by(
+      by = dplyr::join_by(
         "client_number",
         "tiedenrollment"
       )
     ) |>
     dplyr::left_join(
       bhs,
-      by = join_by(
+      by = dplyr::join_by(
         "client_number",
         "tiedenrollment"
       )
     ) |> 
     dplyr::left_join(
       payor,
-      by = join_by(
+      by = dplyr::join_by(
         "client_number",
         "tiedenrollment"
       )
     ) |> 
     dplyr::left_join(
       housing,
-      by = join_by(
+      by = dplyr::join_by(
+        "client_number",
+        "tiedenrollment"
+      )
+    ) |> 
+    dplyr::left_join(
+      client_needs,
+      by = dplyr::join_by(
         "client_number",
         "tiedenrollment"
       )
@@ -704,9 +662,6 @@ transform_ere_referral_flow <- function(
   
   # Store the final joined referral flow table
   output <- list(
-    scd = list(
-      client_needs_one = client_needs_one
-    ),
     parent_map = parent_map,
     transformed = list(
       ref = ref,
@@ -716,7 +671,8 @@ transform_ere_referral_flow <- function(
       sixm = sixm,
       bhs = bhs,
       payor = payor,
-      housing = housing
+      housing = housing,
+      client_needs = client_needs
     ),
     joined_referral_flow = joined
   )
