@@ -951,6 +951,15 @@ targets::tar_target(
   },
   format = "file"
  ),
+
+targets::tar_target(
+  ere_closure_file,
+  {
+    vpn_check
+    ere_paths$ere_closure
+  },
+  format = "file"
+),
  
  targets::tar_target(
   ere_all_payor_source_file,
@@ -1753,6 +1762,14 @@ targets::tar_target(
   )
  ),
  
+targets::tar_target(
+  ere_closure_raw,
+  load_famcare_extract(
+    path = ere_closure_file,
+    analytic_fields = analytic_fields
+  )
+),
+
  targets::tar_target(
   ere_all_payor_source_raw,
   load_famcare_extract(
@@ -2262,6 +2279,7 @@ targets::tar_target(
    ere_three_month = ere_three_month_raw,
    ere_six_month = ere_six_month_raw,
    ere_bhs = ere_bhs_raw,
+   ere_closure = ere_closure_raw,
    ere_all_payor_source = ere_all_payor_source_raw,
    ere_initial_latest_payor_source = ere_initial_latest_payor_source_raw,
    ere_all_housing = ere_all_housing_raw,
