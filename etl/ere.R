@@ -173,6 +173,10 @@ ere_paths <- list(
   "FAMCare ERE Extract/",
   "Q_ERE_BHS.csv"
  ),
+ ere_closure = make_path(
+   "FAMCare ERE Extract/",
+   "Q_ERE_CLOSURE.csv"
+ ),
  ere_all_housing = make_path(
   "FAMCare ERE Extract/",
   "Q_ERE_ALL_HOUSING_STATUS.csv"
@@ -269,7 +273,8 @@ transform_ere_pathclient <- function(
         "ERE Hospital Visit Note" = "hosp_visit_docserno",
         "ERE 3 Month" = "threem_docserno",
         "ERE 6 Month" = "sixm_docserno",
-        "ERE Behavioral Health Service" = "bhs_docserno"
+        "ERE Behavioral Health Service" = "bhs_docserno",
+        "ERE Episode Closure Request" = "closure_docserno"
       )
     )
   
@@ -533,6 +538,16 @@ transform_ere_referral_flow <- function(
       )
     )
   
+  closure <- clean_form(
+    ere$ere_closure,
+    "closure_"
+  ) |> 
+    dplyr::select(
+      -tidyselect::ends_with(
+        "docserno"
+      )
+    )
+  
   payor <- clean_form(
     ere$ere_initial_latest_payor_source,
     "payor_"
@@ -578,7 +593,8 @@ transform_ere_referral_flow <- function(
       hosp_visit_docserno,
       threem_docserno,
       sixm_docserno,
-      bhs_docserno
+      bhs_docserno,
+      closure_docserno
     ) |>
     tidyr::pivot_longer(
       cols = tidyselect::ends_with(
@@ -639,6 +655,13 @@ transform_ere_referral_flow <- function(
       )
     ) |> 
     dplyr::left_join(
+      closure,
+      by = dplyr::join_by(
+        "client_number",
+        "tiedenrollment"
+      )
+    ) |> 
+    dplyr::left_join(
       payor,
       by = dplyr::join_by(
         "client_number",
@@ -670,6 +693,7 @@ transform_ere_referral_flow <- function(
       threem = threem,
       sixm = sixm,
       bhs = bhs,
+      closure = closure,
       payor = payor,
       housing = housing,
       client_needs = client_needs
@@ -718,6 +742,7 @@ run_ere_etl <- function(
     ere_three_month,
     ere_six_month,
     ere_bhs,
+    ere_closure,
     ere_all_payor_source,
     ere_initial_latest_payor_source,
     ere_all_housing,
@@ -747,6 +772,7 @@ run_ere_etl <- function(
     ere_three_month = ere_three_month,
     ere_six_month = ere_six_month,
     ere_bhs = ere_bhs,
+    ere_closure = ere_closure,
     ere_all_payor_source = ere_all_payor_source,
     ere_initial_latest_payor_source = ere_initial_latest_payor_source,
     ere_all_housing = ere_all_housing,
