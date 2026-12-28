@@ -2393,6 +2393,7 @@ run_complex_care_etl <- function(
   complex_care_ext_pcc_facility_lut,
   complex_care_ext_eto_roster,
   complex_care_ext_stlco_arrest_data,
+  placement_program_worker_history,
   start_date = NULL,
   end_date = NULL,
   fiscal_system = c(
@@ -2455,7 +2456,8 @@ run_complex_care_etl <- function(
     complex_care_ext_pfp_housing_legacy = complex_care_ext_pfp_housing_legacy,
     complex_care_ext_pcc_facility_lut = complex_care_ext_pcc_facility_lut,
     complex_care_ext_eto_roster = complex_care_ext_eto_roster,
-    complex_care_ext_stlco_arrest_data = complex_care_ext_stlco_arrest_data
+    complex_care_ext_stlco_arrest_data = complex_care_ext_stlco_arrest_data,
+    placement_program_worker_history = placement_program_worker_history
   )
   
   # ===
@@ -2471,6 +2473,12 @@ run_complex_care_etl <- function(
     transform_complex_care_ext_pfp_housing_legacy(
       complex_care_raw$complex_care_ext_pfp_housing_legacy
     )
+  
+  # Filter program worker history
+  beacn_mercy_stl_program_worker_history <- transform_program_worker_history(
+    complex_care_raw$placement_program_worker_history,
+    program_code = "100034"
+  )
   
   referral_flow <- transform_complex_care_referral_flow(
     complex_care_raw,
@@ -2518,7 +2526,9 @@ run_complex_care_etl <- function(
     # referral_flow().
     transform  = list(
       pathclient = pathclient,
-      referral_flow = referral_flow
+      referral_flow = referral_flow,
+      beacn_mercy_stl_program_worker_history = 
+        beacn_mercy_stl_program_worker_history
     ),
     complex_care_full_data = full,
     subsets = subsets
