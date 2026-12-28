@@ -1521,6 +1521,7 @@ run_bcr_etl <- function(
     bcr_referral_subtype_map,
     bcr_ext_caregiver_survey,
     master_lookup,
+    placement_program_worker_history,
     start_date = NULL,
     end_date   = NULL,
     fiscal_system = c(
@@ -1549,7 +1550,8 @@ run_bcr_etl <- function(
     bcr_initial_latest_payor_source = bcr_initial_latest_payor_source,
     bcr_all_housing = bcr_all_housing,
     bcr_initial_latest_housing_status = bcr_initial_latest_housing_status,
-    bcr_ext_caregiver_survey = bcr_ext_caregiver_survey
+    bcr_ext_caregiver_survey = bcr_ext_caregiver_survey,
+    placement_program_worker_history = placement_program_worker_history
   )
   
   # 2. Pathclient transform
@@ -1558,7 +1560,13 @@ run_bcr_etl <- function(
     )
   bcr_raw$pathclient <- pathclient$joined_pathclient
   
-  # 3. Referral flow transform
+  # 3. Filter program worker history
+  bcr_program_worker_history <- transform_program_worker_history(
+    bcr_raw$placement_program_worker_history,
+    program_code = "100005"
+  )
+  
+  # 4. Referral flow transform
   referral_flow <- transform_bcr_referral_flow(
     bcr_raw,
     bcr_referral_type_map,
@@ -1566,12 +1574,12 @@ run_bcr_etl <- function(
     master_lookup
   )
   
-  # 4. Full data extract
+  # 5. Full data extract
   full <- extract_bcr_full_data(
     referral_flow
     )
   
-  # 5. Optional subsets
+  # 6. Optional subsets
   subsets <- NULL
   if (
     !is.null(
@@ -1588,12 +1596,13 @@ run_bcr_etl <- function(
     )
   }
   
-  # 6. Return ETL object
+  # 7. Return ETL object
   list(
     raw = bcr_raw,
     transform = list(
       pathclient = pathclient,
-      referral_flow = referral_flow
+      referral_flow = referral_flow,
+      bcr_program_worker_history = bcr_program_worker_history
     ),
     bcr_full_data = full,
     subsets = subsets
