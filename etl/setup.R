@@ -112,5 +112,16 @@ source(
 )
 
 # ===
+## 4. Shared BHN File Paths ----
+# ===
+
+shared_paths <- list(
+  placement_program_worker_history = make_path(
+    "FAMCare Q_Placement_Program_Worker_History/",
+    "Q_PLACEMENT_PROGRAM_WORKER_HISTORY.csv"
+  )
+)
+
+# ===
 # END OF SETUP
 # ===
