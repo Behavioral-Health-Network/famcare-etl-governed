@@ -337,7 +337,32 @@ list(
  ),
  
  # ===
- ## F. Extract RAW FILE targets ----
+ ## F. Shared BHN file targets ----
+ # ===
+
+ ### Program Worker History RAW FILE target ----
+ 
+ targets::tar_target(
+   placement_program_worker_history_file,
+   {
+     vpn_check
+     shared_paths$placement_program_worker_history
+   },
+   format = "file"
+ ),
+ 
+ ### Program Worker History RAW READ target ----
+ 
+ targets::tar_target(
+   placement_program_worker_history_raw,
+   load_famcare_extract(
+     path = placement_program_worker_history_file,
+     analytic_fields = analytic_fields
+   )
+ ),
+ 
+ # ===
+ ## G. Extract RAW FILE targets ----
  # ===
  
  ### BCR ----
@@ -1198,7 +1223,7 @@ targets::tar_target(
 ),
  
  # ===
- ## G. RAW READ targets that depend on file targets ----
+ ## H. RAW READ targets that depend on file targets ----
  # ===
  
  ### BCR ----
@@ -1981,7 +2006,7 @@ targets::tar_target(
   ),
  
   # ===
-  ## H. Core Pathclient transformation targets ----
+  ## I. Core Pathclient transformation targets ----
   # ===
   
   ### BCR ----
@@ -2030,7 +2055,7 @@ targets::tar_target(
   ),
 
   # ===
-  ## I. Standalone EXT Asset Transformation Targets ----
+  ## J. Standalone EXT Asset Transformation Targets ----
   # ===
   
   ### BCR ----
@@ -2073,7 +2098,7 @@ targets::tar_target(
   ### YERE ----
 
   # ===
-  ## J. Core Referral Flow transformation targets ----
+  ## K. Core Referral Flow transformation targets ----
   # ===
   
   ### BCR ----
@@ -2123,7 +2148,7 @@ targets::tar_target(
   ),
 
   # ===
-  ## K. Diagnostic Referral Flow targets ----
+  ## L. Diagnostic Referral Flow targets ----
   # ===
   
   ### BCR ----
@@ -2162,7 +2187,7 @@ targets::tar_target(
   ),
 
  # ===
- ## L. Program ETL branches (each returns a structured list) ----
+ ## M. Program ETL branches (each returns a structured list) ----
  # ===
 
  ### BCR ----
@@ -2188,7 +2213,8 @@ targets::tar_target(
      bcr_referral_type_map = bcr_referral_type_map,
      bcr_referral_subtype_map = bcr_referral_subtype_map,
      bcr_ext_caregiver_survey = bcr_ext_caregiver_survey_raw,
-     master_lookup = master_lookup
+     master_lookup = master_lookup,
+     placement_program_worker_history = placement_program_worker_history_raw
    )
  ),
 
@@ -2228,7 +2254,8 @@ targets::tar_target(
     complex_care_ext_pfp_housing_legacy = complex_care_ext_pfp_housing_legacy,
     complex_care_ext_pcc_facility_lut = complex_care_ext_pcc_facility_lut,
     complex_care_ext_eto_roster = complex_care_ext_eto_roster,
-    complex_care_ext_stlco_arrest_data = complex_care_ext_stlco_arrest_data_raw
+    complex_care_ext_stlco_arrest_data = complex_care_ext_stlco_arrest_data_raw,
+    placement_program_worker_history = placement_program_worker_history_raw
   )
  ),
  
@@ -2259,7 +2286,8 @@ targets::tar_target(
    epicc_all_housing = epicc_all_housing_raw,
    epicc_initial_latest_housing_status = epicc_initial_latest_housing_status_raw,
    epicc_case_notes = epicc_case_notes_raw,
-   epicc_support_services_tracker = epicc_support_services_tracker_raw
+   epicc_support_services_tracker = epicc_support_services_tracker_raw,
+   placement_program_worker_history = placement_program_worker_history_raw
   )
  ),
  
@@ -2284,7 +2312,8 @@ targets::tar_target(
    ere_initial_latest_payor_source = ere_initial_latest_payor_source_raw,
    ere_all_housing = ere_all_housing_raw,
    ere_initial_latest_housing_status = ere_initial_latest_housing_status_raw,
-   ere_client_needs = ere_client_needs_raw
+   ere_client_needs = ere_client_needs_raw,
+   placement_program_worker_history = placement_program_worker_history_raw
   )
  ),
  
@@ -2314,12 +2343,13 @@ targets::tar_target(
     yere_client_needs = yere_client_needs_raw,
     yere_caregiver_needs = yere_caregiver_needs_raw,
     yere_client_family_needs = yere_client_family_needs_raw,
-    yere_needs_unified = yere_needs_unified_raw
+    yere_needs_unified = yere_needs_unified_raw,
+    placement_program_worker_history = placement_program_worker_history_raw
     )
   ),
  
  # ===
- ## M. FULL_DATA table convenience targets ----
+ ## N. FULL_DATA table convenience targets ----
  # ===
 
  ### BCR ----
@@ -2358,7 +2388,7 @@ targets::tar_target(
   ),
 
  # ===
- ## N. BHN-wide: fact table + program assets (unjoined) ----
+ ## O. BHN-wide: fact table + program assets (unjoined) ----
  # ===
  
  bhn_wide_paths <- list(
@@ -2395,7 +2425,7 @@ targets::tar_target(
  ),
 
 # ===
-## O.  File WRITE Outputs (csv|xlsx) ----
+## P.  File WRITE Outputs (csv|xlsx) ----
 # ===
 
 # Write the PCC alerting watchlist to enterprise server
@@ -2451,7 +2481,7 @@ targets::tar_target(
 ),
 
 # ===
-## P. Cached outputs (RDS) ----
+## Q. Cached outputs (RDS) ----
 # ===
  
 ### Cartography Bundle ----

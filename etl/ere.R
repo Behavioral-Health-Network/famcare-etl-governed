@@ -748,6 +748,7 @@ run_ere_etl <- function(
     ere_all_housing,
     ere_initial_latest_housing_status,
     ere_client_needs,
+    placement_program_worker_history,
     start_date = NULL,
     end_date = NULL,
     fiscal_system = c(
@@ -777,7 +778,8 @@ run_ere_etl <- function(
     ere_initial_latest_payor_source = ere_initial_latest_payor_source,
     ere_all_housing = ere_all_housing,
     ere_initial_latest_housing_status = ere_initial_latest_housing_status,
-    ere_client_needs = ere_client_needs
+    ere_client_needs = ere_client_needs,
+    placement_program_worker_history = placement_program_worker_history
   )
   
 # ===
@@ -788,6 +790,12 @@ run_ere_etl <- function(
   )
   # Promote pivoted pathclient to authoritative
   ere_raw$pathclient <- pathclient$joined_pathclient
+  
+  # Filter program worker history
+  ere_program_worker_history <- transform_program_worker_history(
+    ere_raw$placement_program_worker_history,
+    program_code = "100033"
+  )
   
   referral_flow <- transform_ere_referral_flow(
     ere_raw
@@ -821,7 +829,8 @@ run_ere_etl <- function(
     raw = ere_raw,
     transform  = list(
       pathclient = pathclient,
-      referral_flow = referral_flow
+      referral_flow = referral_flow,
+      ere_program_worker_history = ere_program_worker_history
     ),
     ere_full_data = full,
     subsets = subsets
