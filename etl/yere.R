@@ -861,6 +861,7 @@ run_yere_etl <- function(
     yere_caregiver_needs,
     yere_client_family_needs,
     yere_needs_unified,
+    placement_program_worker_history,
     start_date = NULL,
     end_date = NULL,
     fiscal_system = c(
@@ -897,7 +898,8 @@ run_yere_etl <- function(
     yere_client_needs = yere_client_needs,
     yere_caregiver_needs = yere_caregiver_needs,
     yere_client_family_needs = yere_client_family_needs,
-    yere_needs_unified = yere_needs_unified
+    yere_needs_unified = yere_needs_unified,
+    placement_program_worker_history = placement_program_worker_history
   )
   
   # ===
@@ -908,6 +910,13 @@ run_yere_etl <- function(
   )
   # Promote pivoted pathclient to authoritative
   yere_raw$pathclient <- pathclient$joined_pathclient
+  
+  
+  # Filter program worker history
+  yere_program_worker_history <- transform_program_worker_history(
+    yere_raw$placement_program_worker_history,
+    program_code = "100013"
+  )
   
   referral_flow <- transform_yere_referral_flow(
     yere_raw
@@ -941,7 +950,8 @@ run_yere_etl <- function(
     raw = yere_raw,
     transform  = list(
       pathclient = pathclient,
-      referral_flow = referral_flow
+      referral_flow = referral_flow,
+      yere_program_worker_history = yere_program_worker_history
     ),
     yere_full_data = full,
     subsets = subsets
