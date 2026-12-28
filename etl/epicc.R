@@ -780,6 +780,7 @@ run_epicc_etl <- function(
   epicc_initial_latest_housing_status,
   epicc_case_notes,
   epicc_support_services_tracker,
+  placement_program_worker_history,
   start_date = NULL,
   end_date = NULL,
   fiscal_system = c(
@@ -826,7 +827,8 @@ run_epicc_etl <- function(
     epicc_all_housing = epicc_all_housing,
     epicc_initial_latest_housing_status = epicc_initial_latest_housing_status,
     epicc_case_notes = epicc_case_notes,
-    epicc_support_services_tracker = epicc_support_services_tracker
+    epicc_support_services_tracker = epicc_support_services_tracker,
+    placement_program_worker_history = placement_program_worker_history
   )
 
 # ===
@@ -838,6 +840,12 @@ run_epicc_etl <- function(
   # Promote pivoted pathclient to authoritative
   epicc_raw$pathclient <- pathclient$joined_pathclient
 
+  # Filter program worker history
+  epicc_eastern_region_program_worker_history <- transform_program_worker_history(
+    epicc_raw$placement_program_worker_history,
+    program_code = "100006"
+  )
+  
   referral_flow <- transform_epicc_referral_flow(
     epicc_raw
   )
@@ -870,7 +878,9 @@ run_epicc_etl <- function(
     raw = epicc_raw,
     transform  = list(
       pathclient = pathclient,
-      referral_flow = referral_flow
+      referral_flow = referral_flow,
+      epicc_eastern_region_program_worker_history = 
+        epicc_eastern_region_program_worker_history
     ),
     epicc_full_data = full,
     subsets = subsets
