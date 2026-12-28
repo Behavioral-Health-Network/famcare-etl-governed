@@ -1278,6 +1278,20 @@ build_subsets <- function(
 }
 
 # ===
+## Shared program function to filter placement program worker history ----
+# ===
+
+transform_program_worker_history <- function(
+    placement_program_worker_history,
+    program_code
+) {
+  placement_program_worker_history |>
+    dplyr::filter(
+      .data$program_code == .env$program_code
+    )
+}
+
+# ===
 # 22. Complex Care data subset function for use in parent projects ----
 #   - Fiscal period-neutral (meaning federal or state fiscal systems)
 # ===
